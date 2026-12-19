@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+
+    <AssemblyName>TwinCamFFDeck</AssemblyName>
+    <RootNamespace>TwinCamFFDeck</RootNamespace>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+
+    <!-- 単一exe化の設定 -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- 他のPCでも単体で動かしたい場合は true、.NET 10 導入済みPC向けで容量を抑えたい場合は false -->
+    <SelfContained>true</SelfContained>
+    <!-- WPFアプリでは Trimmed は表示・XAML読み込み不具合の原因になりやすいため false 推奨 -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- 起動時に一時フォルダへ展開する挙動（既定 true） -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

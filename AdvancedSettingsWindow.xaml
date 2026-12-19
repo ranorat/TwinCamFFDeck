@@ -1,0 +1,83 @@
+<Window x:Class="TwinCamFFDeck.AdvancedSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="詳細設定"
+        Width="480"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ffplay 起動画面サイズ -->
+        <GroupBox Grid.Row="0" Header="ffplay 起動画面サイズ" Padding="10" Margin="0,0,0,10">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="幅:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox x:Name="TxtPreviewWidth" Width="80" />
+                    <TextBlock Text="px 高さ:" VerticalAlignment="Center" Margin="12,0,6,0" />
+                    <TextBox x:Name="TxtPreviewHeight" Width="80" />
+                    <TextBlock Text="px" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </StackPanel>
+                <TextBlock Text="※ FHD(1920×1080)では 1280×720×2画面(幅2560px)は入りません。4K環境向けです。"
+                           Foreground="#555555" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+        </GroupBox>
+
+        <!-- -rtbufsize -->
+        <GroupBox Grid.Row="1" Header="入力バッファ (-rtbufsize)" Padding="10" Margin="0,0,0,10">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBox x:Name="TxtRtBufSizeMb" Width="90" />
+                    <TextBlock Text="MB（例: 500 → 500M）" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+                <TextBlock Text="※ 1500MB(1.5G)は左右2系統だと大きめになりやすいため、500〜1024MB目安を推奨します。"
+                           Foreground="#555555" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+        </GroupBox>
+
+        <!-- UDP ポート番号 -->
+        <GroupBox Grid.Row="2" Header="UDP 通信ポート番号" Padding="10" Margin="0,0,0,14">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="L映像 (基準):" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox x:Name="TxtUdpBasePort" Width="90" TextChanged="TxtUdpBasePort_TextChanged" />
+                    <TextBlock Text="（L音声は +1）" Foreground="#555555" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="100" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="L音声 (+1):" Margin="0,0,6,4" />
+                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="TxtLeftAudioPort" IsReadOnly="True" Background="#F3F3F3" Margin="0,0,12,4" />
+
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="R映像 (+2):" Margin="0,0,6,4" />
+                    <TextBox Grid.Row="0" Grid.Column="3" x:Name="TxtRightVideoPort" IsReadOnly="True" Background="#F3F3F3" Margin="0,0,0,4" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="R音声 (+3):" Margin="0,0,6,0" />
+                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtRightAudioPort" IsReadOnly="True" Background="#F3F3F3" />
+                </Grid>
+            </StackPanel>
+        </GroupBox>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="キャンセル" Width="90" Padding="6,4" IsCancel="True" Margin="0,0,8,0" />
+            <Button Content="OK" Width="90" Padding="6,4" IsDefault="True" Click="BtnOk_Click" />
+        </StackPanel>
+    </Grid>
+</Window>
