@@ -27,11 +27,11 @@
 ## 動作環境・前提
 
 ・**OS**: Windows（.NET 10 WPF デスクトップアプリ）
-* **外部バイナリ**: `ffmpeg.exe` および `ffplay.exe`最新版推奨。
-  例: [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) の Windows ビルド）
-  開発時に利用のバージョン
-  「ffmpeg version 2026-12-14-git-60a52807d7-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers
-　　built with gcc 16.2.0 (Rev7, Built by MSYS2 project)」
+* **外部バイナリ**: `ffmpeg.exe` および `ffplay.exe`最新版推奨。  
+  例: [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) の Windows ビルド）  
+  開発時に利用のバージョン  
+  「ffmpeg version 2026-12-14-git-60a52807d7-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers  
+　　built with gcc 16.2.0 (Rev7, Built by MSYS2 project)」  
 * `ffmpeg.exe` のパスを指定すると、同一フォルダ内の `ffplay.exe` が自動検出されます。
 
 ## ビルドと実行
