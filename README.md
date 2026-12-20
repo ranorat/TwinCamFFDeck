@@ -32,12 +32,20 @@
   開発時に利用のバージョン  
   「ffmpeg version 2026-12-14-git-60a52807d7-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers  
 　　built with gcc 16.2.0 (Rev7, Built by MSYS2 project)」  
-* `ffmpeg.exe` のパスを指定すると、同一フォルダ内の `ffplay.exe` が自動検出されます。
+* `ffmpeg.exe` のパスを指定すると、同一フォルダ内の `ffplay.exe` が自動検出されます。  
+・実行に　.NET 10.0 デスクトップランタイムが必要になります。  
+　[.NET 10.0 Desktop Runtime](https://dotnet.microsoft.com/ja-jp/download/dotnet/thank-you/runtime-desktop-10.0.16-windows-x64-installer)
 
 ## ビルドと実行
 
 dotnet restore  
 dotnet build -c Release  
+
+・ランタイムのインストールが不要  
+　dotnet publish -c Release -r win-x64 --self-contained false  
+・ランタイムのインストールが必要  
+　dotnet publish -c Release -r win-x64 --self-contained true
+
 
 # 使い方（概要）
 
