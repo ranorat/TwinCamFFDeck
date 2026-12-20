@@ -347,6 +347,9 @@ private StereoCommonSettings BuildCommonSettings(
                     // 右眼（同型2台目があれば優先選択）
                     var rightDefault = _videoDevices.Count > 1 ? _videoDevices[1] : _videoDevices.First();
                     CmbVideoDevicesRight.SelectedItem = rightDefault;
+
+                    ApplyPairedAudioSelection(restorePreviousSelection);
+
                     await OnRightVideoDeviceSelectedAsync(rightDefault, restorePreviousOption: false);
                 }
             }
@@ -381,14 +384,17 @@ private StereoCommonSettings BuildCommonSettings(
             }
 
             await OnVideoDeviceSelectedAsync(selectedVideo, restorePreviousOption: false);
+            await ReapplyPairedAudioAndOptionsAsync(restorePreviousSelection: false, preferRightSide: false);
         }
 
         /// <summary>
         /// ② USB自動ペアリング ＆ ③ 映像仕様の取得
         /// </summary>
+        /// <summary>
+        /// ② 映像仕様の取得（音声ペアリングは ApplyPairedAudioSelection で一括反映）
+        /// </summary>
         private async Task OnVideoDeviceSelectedAsync(DShowDevice selectedVideo, bool restorePreviousOption)
         {
-            // 映像仕様一覧を取得
             var vOpts = await _deviceService.GetVideoOptionsAsync(selectedVideo);
             CmbVideoOptions.ItemsSource = vOpts;
             if (vOpts.Any())
@@ -400,41 +406,26 @@ private StereoCommonSettings BuildCommonSettings(
                 }
                 CmbVideoOptions.SelectedItem = targetOpt ?? vOpts.First();
             }
-
-            // 音声デバイスの選択（復元優先、なければUSB親デバイス自動ペアリング）
-            var audioList = CmbAudioDevices.ItemsSource as List<DShowDevice>;
-            if (audioList != null)
-            {
-                DShowDevice? matchedAudio = null;
-                if (restorePreviousOption && !string.IsNullOrEmpty(_currentSettings.LastAudioDeviceAltName))
-                {
-                    matchedAudio = audioList.FirstOrDefault(a => a.AlternativeName == _currentSettings.LastAudioDeviceAltName);
-                }
-
-                if (matchedAudio == null)
-                {
-                    matchedAudio = _usbMatcher.FindMatchingAudioDevice(selectedVideo, _audioDevices);
-                    if (matchedAudio != null)
-                    {
-                        AppendLog($"USB自動ペアリング: {selectedVideo.DisplayName} -> {matchedAudio.DisplayName}");
-                    }
-                }
-
-                _isInitializing = true;
-                CmbAudioDevices.SelectedItem = matchedAudio ?? audioList.First();
-                _isInitializing = false;
-
-                if (CmbAudioDevices.SelectedItem is DShowDevice selectedAudio)
-                {
-                    await OnAudioDeviceSelectedAsync(selectedAudio, restorePreviousOption);
-                }
-            }
         }
 
         private async void CmbAudioDevices_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isInitializing || CmbAudioDevices.SelectedItem is not DShowDevice selectedAudio) return;
-            await OnAudioDeviceSelectedAsync(selectedAudio, restorePreviousOption: false);
+            await EnforceUniqueAudioSelectionAsync(changedLeft: true);
+            if (CmbAudioDevices.SelectedItem is DShowDevice currentAudio)
+            {
+                await OnAudioDeviceSelectedAsync(currentAudio, restorePreviousOption: false);
+            }
+        }
+
+        private async void CmbAudioDevicesRight_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isInitializing || CmbAudioDevicesRight.SelectedItem is not DShowDevice selectedAudio) return;
+            await EnforceUniqueAudioSelectionAsync(changedLeft: false);
+            if (CmbAudioDevicesRight.SelectedItem is DShowDevice currentAudio)
+            {
+                await OnRightAudioDeviceSelectedAsync(currentAudio);
+            }
         }
 
         private async Task OnAudioDeviceSelectedAsync(DShowDevice selectedAudio, bool restorePreviousOption)
@@ -549,6 +540,7 @@ private bool TryGetSelectedParameters(
             }
 
             await OnRightVideoDeviceSelectedAsync(selectedVideo, restorePreviousOption: false);
+            await ReapplyPairedAudioAndOptionsAsync(restorePreviousSelection: false, preferRightSide: true);
         }
 
         private async Task OnRightVideoDeviceSelectedAsync(DShowDevice selectedVideo, bool restorePreviousOption)
@@ -559,31 +551,6 @@ private bool TryGetSelectedParameters(
             {
                 CmbVideoOptionsRight.SelectedItem = vOpts.First();
             }
-
-            var audioList = CmbAudioDevicesRight.ItemsSource as List<DShowDevice>;
-            if (audioList != null)
-            {
-                DShowDevice? matchedAudio = _usbMatcher.FindMatchingAudioDevice(selectedVideo, _audioDevices);
-                if (matchedAudio != null)
-                {
-                    AppendLogTo(TxtLogRight, $"USB自動ペアリング: {selectedVideo.DisplayName} -> {matchedAudio.DisplayName}");
-                }
-
-                _isInitializing = true;
-                CmbAudioDevicesRight.SelectedItem = matchedAudio ?? audioList.First();
-                _isInitializing = false;
-
-                if (CmbAudioDevicesRight.SelectedItem is DShowDevice selectedAudio)
-                {
-                    await OnRightAudioDeviceSelectedAsync(selectedAudio);
-                }
-            }
-        }
-
-        private async void CmbAudioDevicesRight_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isInitializing || CmbAudioDevicesRight.SelectedItem is not DShowDevice selectedAudio) return;
-            await OnRightAudioDeviceSelectedAsync(selectedAudio);
         }
 
         private async Task OnRightAudioDeviceSelectedAsync(DShowDevice selectedAudio)
@@ -904,6 +871,114 @@ private bool TryGetPreviewVolume(out int volume)
 
             AppendLog($"詳細設定を更新: ffplay={dlg.PreviewWidth}x{dlg.PreviewHeight}, rtbufsize={dlg.RtBufSizeMb}M, udp={dlg.UdpBasePort}/+{2}");
         }
+
+        private async Task ReapplyPairedAudioAndOptionsAsync(bool restorePreviousSelection, bool preferRightSide)
+        {
+            ApplyPairedAudioSelection(restorePreviousSelection, preferRightSide);
+
+            if (CmbAudioDevices.SelectedItem is DShowDevice leftAudio)
+                await OnAudioDeviceSelectedAsync(leftAudio, restorePreviousOption: false);
+
+            if (CmbAudioDevicesRight.SelectedItem is DShowDevice rightAudio)
+                await OnRightAudioDeviceSelectedAsync(rightAudio);
+        }
+
+        private void ApplyPairedAudioSelection(bool restorePreviousSelection, bool preferRightSide = false)
+        {
+            if (CmbVideoDevices.SelectedItem is not DShowDevice leftVideo ||
+                CmbVideoDevicesRight.SelectedItem is not DShowDevice rightVideo)
+                return;
+
+            var (pairedLeft, pairedRight) = DevicePairingHelper.PairStereoAudio(
+                leftVideo, rightVideo, _audioDevices);
+
+            DShowDevice? leftAudio = pairedLeft;
+            DShowDevice? rightAudio = pairedRight;
+
+            // 初回起動時の復元は左側の前回設定を優先（途中切替時は再ペアリング結果を優先）
+            if (restorePreviousSelection && !preferRightSide && !string.IsNullOrEmpty(_currentSettings.LastAudioDeviceAltName))
+            {
+                var restored = _audioDevices.FirstOrDefault(a =>
+                    string.Equals(a.AlternativeName, _currentSettings.LastAudioDeviceAltName, StringComparison.OrdinalIgnoreCase));
+                if (restored != null)
+                    leftAudio = restored;
+            }
+
+            // 右側を変更した直後に、もし「元のペアが左右逆だった」場合は入れ替えを優先
+            if (preferRightSide && leftAudio != null && rightAudio != null &&
+                DevicePairingHelper.AreSameDevice(leftAudio, rightAudio))
+            {
+                var rightKey = DevicePairingHelper.GetDeviceKey(rightAudio);
+                leftAudio = DevicePairingHelper.FindBestAudioForVideo(
+                    leftVideo, _audioDevices, new HashSet<string>(StringComparer.Ordinal) { rightKey });
+            }
+            else if (rightAudio != null && leftAudio != null &&
+                     DevicePairingHelper.AreSameDevice(leftAudio, rightAudio))
+            {
+                var leftKey = DevicePairingHelper.GetDeviceKey(leftAudio);
+                rightAudio = DevicePairingHelper.FindBestAudioForVideo(
+                    rightVideo, _audioDevices, new HashSet<string>(StringComparer.Ordinal) { leftKey });
+            }
+
+            _isInitializing = true;
+            SelectAudioComboItem(CmbAudioDevices, leftAudio);
+            SelectAudioComboItem(CmbAudioDevicesRight, rightAudio);
+            _isInitializing = false;
+
+            if (leftAudio != null)
+                AppendLog($"音声再ペアリング(L): {leftVideo.DisplayName} -> {leftAudio.DisplayName}");
+            if (rightAudio != null)
+                AppendLogTo(TxtLogRight, $"音声再ペアリング(R): {rightVideo.DisplayName} -> {rightAudio.DisplayName}");
+        }
+
+        private static void SelectAudioComboItem(ComboBox combo, DShowDevice? target)
+        {
+            if (combo.ItemsSource is not IEnumerable<DShowDevice> items) return;
+
+            if (target == null || string.IsNullOrEmpty(target.AlternativeName))
+            {
+                combo.SelectedIndex = 0; // （音声なし）
+                return;
+            }
+
+            var matched = items.FirstOrDefault(d =>
+                !string.IsNullOrEmpty(d.AlternativeName) &&
+                DevicePairingHelper.AreSameDevice(d, target));
+
+            combo.SelectedItem = matched ?? items.FirstOrDefault();
+        }
+
+        private async Task EnforceUniqueAudioSelectionAsync(bool changedLeft)
+        {
+            if (CmbAudioDevices.SelectedItem is not DShowDevice leftAudio ||
+                CmbAudioDevicesRight.SelectedItem is not DShowDevice rightAudio)
+                return;
+
+            if (string.IsNullOrEmpty(leftAudio.AlternativeName) || string.IsNullOrEmpty(rightAudio.AlternativeName))
+                return;
+
+            if (!DevicePairingHelper.AreSameDevice(leftAudio, rightAudio))
+                return;
+
+            _isInitializing = true;
+            if (changedLeft)
+            {
+                CmbAudioDevicesRight.SelectedIndex = 0; // （音声なし）
+                CmbAudioOptionsRight.ItemsSource = null;
+                AppendLogTo(TxtLogRight, "左右で同じ音声デバイスが選択されたため、右側の音声を解除しました。");
+            }
+            else
+            {
+                CmbAudioDevices.SelectedIndex = 0; // （音声なし）
+                CmbAudioOptions.ItemsSource = null;
+                AppendLog("左右で同じ音声デバイスが選択されたため、左側の音声を解除しました。");
+            }
+            _isInitializing = false;
+
+            await Task.CompletedTask;
+        }
+
+
 
     }
 }

@@ -23,6 +23,9 @@ namespace TwinCamFFDeck.Services
             Action<string>? log = null)
         {
             ApplyCommon(common);
+
+            GuardDuplicateAudio(leftAudio, ref rightAudio, ref rightAudioOpt, log);
+
             await Task.WhenAll(
                 Left.StartPreviewAsync(leftVideo, leftVideoOpt, leftAudio, leftAudioOpt,
                     common.ShowCenterDot, common.ShowGrid5x5, common.PreviewRotation, common.PreviewVolume,
@@ -43,6 +46,8 @@ namespace TwinCamFFDeck.Services
             Action<string>? log = null)
         {
             ApplyCommon(common);
+
+            GuardDuplicateAudio(leftAudio, ref rightAudio, ref rightAudioOpt, log);
 
             await Left.StartRecordingAsync(leftVideo, leftVideoOpt, leftAudio, leftAudioOpt,
                 common.ShowCenterDot, common.ShowGrid5x5,
@@ -126,6 +131,21 @@ namespace TwinCamFFDeck.Services
         {
             Left.Dispose();
             Right.Dispose();
+        }
+
+        private static void GuardDuplicateAudio(
+            DShowDevice? leftAudio,
+            ref DShowDevice? rightAudio,
+            ref AudioOption? rightAudioOpt,
+            Action<string>? log)
+        {
+            if (leftAudio != null && rightAudio != null &&
+                DevicePairingHelper.AreSameDevice(leftAudio, rightAudio))
+            {
+                log?.Invoke("警告: 左右で同一の音声デバイスが指定されたため、右側の音声を無効化します。");
+                rightAudio = null;
+                rightAudioOpt = null;
+            }
         }
     }
 }
